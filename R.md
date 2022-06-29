@@ -9,8 +9,11 @@ CREATE PROCEDURE getSensorData @time BIGINT, @interval SMALLINT, @sensor NVARCHA
             DECLARE @start BIGINT = @end - @time;
             EXECUTE sp_execute_external_script @language = N'R'
                 , @script = N'OutputDataSet <- InputDataSet
-                print(class(OutputDataSet))
-                    OutputDataSet <- as.data.frame(summary(OutputDataSet[sensor]))'
+                    OutputDataSet <- data.frame(
+						min = min(get(sensor, OutputDataSet)),
+						max = max(get(sensor, OutputDataSet)),
+						median = median(get(sensor, OutputDataSet))
+					)'
                 , @input_data_1 = N'SELECT *
                     FROM
                         (
@@ -28,21 +31,15 @@ CREATE PROCEDURE getSensorData @time BIGINT, @interval SMALLINT, @sensor NVARCHA
                 , @sensor = @sensor
                 WITH RESULT SETS(
                     (
-                        [ID] INT NOT NULL,
-                        [temperature_water] DECIMAL NOT NULL,
-                        [temperature_air] DECIMAL NOT NULL,
-                        [humidity] DECIMAL NOT NULL,
-                        [co2_level] DECIMAL NOT NULL,
-                        [ph_value] DECIMAL NOT NULL,
-                        [ec_value] DECIMAL NOT NULL,
-                        [swimmer_1] INT NOT NULL,
-                        [swimmer_2] INT NOT NULL,
-                        [swimmer_3] INT NOT NULL,
-                        [timestamp] BIGINT NOT NULL,
-                        [rownum] INT NOT NULL
+					 [min] DECIMAL,
+					 [max] DECIMAL,
+					 [median] DECIMAL/*,
+					 [mean] DECIMAL,
+					 [third_quantile] DECIMAL,
+					 [max] DECIMAL*/
                     )
                 );
             RETURN;
         END;
         GO
-EXEC getSensorData @time = 300000, @interval = 30, @sensor = 'temperature_air';
+EXEC getSensorData @time = 1655992181973, @interval = 30, @sensor = 'co2_level';
