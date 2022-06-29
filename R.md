@@ -1,18 +1,27 @@
 ```sql
 USE HydroPoC;
-DROP PROCEDURE IF EXISTS getSensorData;
+DROP PROCEDURE IF EXISTS getSensorHistoryData;
 GO
-CREATE PROCEDURE getSensorData @time BIGINT, @interval SMALLINT, @sensor NVARCHAR(200)
+CREATE PROCEDURE getSensorHistoryData @time BIGINT, @interval SMALLINT, @sensor NVARCHAR(200)
     AS
         BEGIN
             DECLARE @end BIGINT = CAST(DATEDIFF(s, '1970-01-01 00:00:00.000', CAST(SYSDATETIME() AS NVARCHAR(200))) AS BIGINT);
             DECLARE @start BIGINT = @end - @time;
             EXECUTE sp_execute_external_script @language = N'R'
                 , @script = N'OutputDataSet <- InputDataSet
+                    measured = get(sensor, OutputDataSet)
+                    print(measured)
+                    min <- min(get(sensor, OutputDataSet))
+                    max <- max(get(sensor, OutputDataSet))
+                    median <- median(get(sensor, OutputDataSet))
+                    min_row <- OutputDataSet[OutputDataSet[sensor] == min, ]
+                    max_row <- OutputDataSet[OutputDataSet[sensor] == max, ]
+                    min_timestamp <- sort(c(min_row$timestamp))[c(1)]
+                    max_timestamp <- sort(c(max_row$timestamp))[c(1)]
                     OutputDataSet <- data.frame(
-						min = min(get(sensor, OutputDataSet)),
-						max = max(get(sensor, OutputDataSet)),
-						median = median(get(sensor, OutputDataSet))
+						min = min,
+						max = max,
+						median = median
 					)'
                 , @input_data_1 = N'SELECT *
                     FROM
@@ -31,15 +40,13 @@ CREATE PROCEDURE getSensorData @time BIGINT, @interval SMALLINT, @sensor NVARCHA
                 , @sensor = @sensor
                 WITH RESULT SETS(
                     (
-					 [min] DECIMAL,
-					 [max] DECIMAL,
-					 [median] DECIMAL/*,
-					 [mean] DECIMAL,
-					 [third_quantile] DECIMAL,
-					 [max] DECIMAL*/
+					    [min] DECIMAL,
+					    [max] DECIMAL,
+					    [median] DECIMAL,
+					    [measured] DECIMAL
                     )
                 );
             RETURN;
         END;
         GO
-EXEC getSensorData @time = 1655992181973, @interval = 30, @sensor = 'co2_level';
+EXEC getSensorHistoryData @time = 1655992181973, @interval = 30, @sensor = 'co2_level';';
