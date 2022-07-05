@@ -9,7 +9,7 @@ CREATE PROCEDURE getSensorHistoryData @time BIGINT, @interval SMALLINT, @sensor 
             DECLARE @start BIGINT = @end - @time;
             EXECUTE sp_execute_external_script @language = N'R'
                 , @script = N'OutputDataSet <- InputDataSet
-                    measured <- OutputDataSet[, (names(OutputDataSet) %in% c(sensor, "timestamp"))] # Nur die angegebenen Spalten nehmen
+                    measured <- OutputDataSet[c(sensor, "timestamp")] # Nur die angegebenen Spalten nehmen
                     min <- min(get(sensor, measured))
                     max <- max(get(sensor, measured))
                     median <- median(get(sensor, measured))
@@ -26,7 +26,7 @@ CREATE PROCEDURE getSensorHistoryData @time BIGINT, @interval SMALLINT, @sensor 
                         max_value = max,
                         median_value = median,
                         measured_value = measured[sensor]
-                    )'
+					)'
                 , @input_data_1 = N'SELECT *
                     FROM
                         (
@@ -67,14 +67,14 @@ CREATE PROCEDURE getSensorData @time BIGINT, @interval SMALLINT, @sensor NVARCHA
             DECLARE @start BIGINT = @end - @time;
             EXECUTE sp_execute_external_script @language = N'R'
                 , @script = N'OutputDataSet <- InputDataSet
-                    measured <- OutputDataSet[, (names(OutputDataSet) %in% c(sensor, "timestamp"))] # Nur die angegebenen Spalten nehmen
+                    measured <- OutputDataSet[c(sensor, "timestamp")] # Nur die angegebenen Spalten nehmen
                     median <- median(get(sensor, measured))
                     OutputDataSet <- data.frame(
                         median_timestamp = measured$timestamp,
                         measured_timestamp = measured$timestamp,
                         median_value = median,
                         measured_value = measured[sensor]
-		    )'
+					)'
                 , @input_data_1 = N'SELECT *
                     FROM
                         (
@@ -95,11 +95,10 @@ CREATE PROCEDURE getSensorData @time BIGINT, @interval SMALLINT, @sensor NVARCHA
                     (
                         [median_timestamp] BIGINT,
                         [measured_timestamp] BIGINT,
-                        [median_value] FLOAT,
-                        [measured_value] FLOAT
+					    [median_value] FLOAT,
+					    [measured_value] FLOAT
                     )
                 );
         END;
     GO
-
 EXEC getSensorHistoryData @time = 165658600, @interval = 30, @sensor = 'temperature_air';
