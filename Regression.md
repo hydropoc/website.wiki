@@ -1,5 +1,7 @@
 ```sql
 USE HydroPoC;
+--https://stackoverflow.com/questions/7068235/group-by-every-n-records-in-t-sql
+--https://mode.com/sql-tutorial/sql-window-functions
 --PARTITION gruppiert nur alle gleichen Werte in einer Spalte. Sobald sich der Wert ändert, beginnt neue Pratition!
 --LAG wählt vorherige Spalten
 --LEAD wählt nachfolgende Spalten
